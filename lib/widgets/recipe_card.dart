@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import '../models/recipe.dart';
+import '../screens/recipe_detail_screen.dart'; // Import τη νέα οθόνη
 // Δεν χρειάζεται import για το RecipeDifficulty εδώ, καθώς το παίρνουμε από το recipe object
 
 class RecipeCard extends StatelessWidget {
@@ -34,11 +35,14 @@ class RecipeCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       child: InkWell( // Για να γίνεται "πατήσιμο" ολόκληρη η κάρτα
-        onTap: () {
-          // TODO: Πλοήγηση στην οθόνη λεπτομερειών συνταγής
-          print('Card tapped: ${recipe.title}');
-          // Navigator.push(context, MaterialPageRoute(builder: (context) => RecipeDetailScreen(recipe: recipe)));
-        },
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => RecipeDetailScreen(recipe: recipe),
+          ),
+        );
+      },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
