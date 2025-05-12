@@ -1,37 +1,71 @@
 // lib/screens/home_screen.dart
-
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart'; // Για τη διαχείριση κατάστασης
+import 'package:provider/provider.dart';
 
-import '../services/recipe_service.dart';
-import '../models/recipe.dart'; // Αν και δεν χρησιμοποιείται άμεσα ως τύπος εδώ, καλό είναι να υπάρχει για σαφήνεια
-import '../widgets/recipe_card.dart';
+import '../services/recipe_service.dart' show RecipeService, SortCriteria;
+import '../models/recipe.dart'; // Χρήσιμο για τον τύπο List<Recipe>
+import '../widgets/recipe_card.dart'; // Τώρα θα χρησιμοποιηθεί
 import './add_recipe_screen.dart';
-// Η RecipeDetailScreen δεν χρειάζεται να γίνει import εδώ, καθώς η πλοήγηση γίνεται από την RecipeCard
+import '../providers/theme_notifier.dart';
 
 class HomeScreen extends StatelessWidget {
   HomeScreen({super.key});
 
+  String _getSortCriteriaText(SortCriteria criteria) {
+    switch (criteria) {
+      case SortCriteria.none: return 'Προεπιλογή (ID)';
+      case SortCriteria.byTimeAsc: return 'Χρόνος (Αύξουσα)';
+      case SortCriteria.byTimeDesc: return 'Χρόνος (Φθίνουσα)';
+      case SortCriteria.byDifficultyAsc: return 'Δυσκολία (Αύξουσα)';
+      case SortCriteria.byDifficultyDesc: return 'Δυσκολία (Φθίνουσα)';
+      case SortCriteria.byRatingAsc: return 'Βαθμολογία (Αύξουσα)';
+      case SortCriteria.byRatingDesc: return 'Βαθμολογία (Φθίνουσα)';
+      // Δεν χρειάζεται default αφού καλύπτονται όλες οι τιμές του enum
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Παίρνουμε την instance της RecipeService από το Provider.
-    // Η HomeScreen θα ξαναχτιστεί αυτόματα όταν η RecipeService καλέσει notifyListeners().
     final recipeService = Provider.of<RecipeService>(context);
     final List<Recipe> recipes = recipeService.getRecipes();
+    // final themeNotifier = Provider.of<ThemeNotifier>(context, listen: false); // Για την action του κουμπιού
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Οι Συνταγές Μου'),
         actions: [
-          // TODO: Προσθήκη IconButton για επιλογές ταξινόμησης
-          // IconButton(
-          //   icon: const Icon(Icons.sort),
-          //   onPressed: () {
-          //     // Εμφάνιση διαλόγου ή μενού για επιλογή κριτηρίου ταξινόμησης
-          //     // και κλήση μιας μεθόδου στην RecipeService για ταξινόμηση
-          //   },
-          //   tooltip: 'Ταξινόμηση',
-          // ),
+          PopupMenuButton<SortCriteria>(
+            icon: const Icon(Icons.sort),
+            tooltip: 'Ταξινόμηση Συνταγών',
+            onSelected: (SortCriteria selectedValue) {
+              Provider.of<RecipeService>(context, listen: false).updateSortCriteria(selectedValue);
+            },
+            itemBuilder: (BuildContext context) =>
+                SortCriteria.values.map((SortCriteria criteria) {
+              return PopupMenuItem<SortCriteria>(
+                value: criteria,
+                child: Text(_getSortCriteriaText(criteria)),
+              );
+            }).toList(),
+          ),
+          IconButton(
+            icon: Consumer<ThemeNotifier>(
+              builder: (context, themeNotifier, child) {
+                final currentMode = themeNotifier.currentThemeMode;
+                if (currentMode == ThemeMode.dark) {
+                  return const Icon(Icons.light_mode_outlined);
+                } else if (currentMode == ThemeMode.light) {
+                  return const Icon(Icons.dark_mode_outlined);
+                } else {
+                  return const Icon(Icons.brightness_auto_outlined);
+                }
+              },
+            ),
+            tooltip: 'Εναλλαγή Θέματος',
+            onPressed: () {
+              Provider.of<ThemeNotifier>(context, listen: false).toggleTheme();
+            },
+          ),
         ],
       ),
       body: recipes.isEmpty
@@ -45,29 +79,19 @@ class HomeScreen extends StatelessWidget {
                 ),
               ),
             )
-          : ListView.builder(
-              itemCount: recipes.length,
-              itemBuilder: (BuildContext context, int index) {
+          : ListView.builder( // --- ΕΠΑΝΑΦΟΡΑ ΤΟΥ ΠΛΗΡΟΥΣ ListView.builder ---
+              itemCount: recipes.length, // Απαραίτητο
+              itemBuilder: (BuildContext context, int index) { // Απαραίτητο
                 final recipe = recipes[index];
                 return Dismissible(
-                  key: Key(recipe.id), // Μοναδικό κλειδί για κάθε Dismissible item
-                  direction: DismissDirection.endToStart, // Swipe από δεξιά προς αριστερά
+                  key: Key(recipe.id),
+                  direction: DismissDirection.endToStart,
                   onDismissed: (direction) {
-                    // Καλείται όταν το item έχει γίνει swipe εντελώς
                     Provider.of<RecipeService>(context, listen: false).deleteRecipe(recipe.id);
-
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('Η συνταγή "${recipe.title}" διαγράφηκε.'),
-                        backgroundColor: Colors.green, // Χρώμα για επιβεβαίωση
-                        // action: SnackBarAction( // Προαιρετική αναίρεση
-                        //   label: 'ΑΝΑΙΡΕΣΗ',
-                        //   textColor: Colors.white,
-                        //   onPressed: () {
-                        //     // TODO: Λογική για αναίρεση διαγραφής
-                        //     // (π.χ., επαναπροσθήκη της συνταγής στην RecipeService)
-                        //   },
-                        // ),
+                        backgroundColor: Colors.green,
                       ),
                     );
                   },
@@ -91,10 +115,10 @@ class HomeScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  child: RecipeCard(recipe: recipe), // Το widget που γίνεται swipe
+                  child: RecipeCard(recipe: recipe), // Η RecipeCard χρησιμοποιείται εδώ
                 );
               },
-            ),
+            ), // --- ΤΕΛΟΣ ΤΟΥ ΠΛΗΡΟΥΣ ListView.builder ---
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.push(

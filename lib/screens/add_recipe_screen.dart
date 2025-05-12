@@ -1,16 +1,18 @@
 // lib/screens/add_recipe_screen.dart
-import 'dart:io'; // Για τον τύπο File
+import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart'; // Το plugin για επιλογή εικόνας
-import 'package:provider/provider.dart'; // Για state management
-import 'package:uuid/uuid.dart'; // Για μοναδικά IDs
+import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import 'package:uuid/uuid.dart';
 
-import '../models/recipe.dart'; // Το Recipe model
-import '../models/recipe_difficulty.dart'; // Το enum για τη δυσκολία
-import '../services/recipe_service.dart'; // Η RecipeService
+import '../models/recipe.dart';
+import '../models/recipe_difficulty.dart';
+import '../services/recipe_service.dart';
 
 class AddRecipeScreen extends StatefulWidget {
-  const AddRecipeScreen({super.key});
+  final Recipe? existingRecipe; // Προαιρετική παράμετρος για υπάρχουσα συνταγή
+
+  const AddRecipeScreen({super.key, this.existingRecipe});
 
   @override
   State<AddRecipeScreen> createState() => _AddRecipeScreenState();
@@ -19,17 +21,49 @@ class AddRecipeScreen extends StatefulWidget {
 class _AddRecipeScreenState extends State<AddRecipeScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  // Controllers για τα πεδία κειμένου
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _preparationTimeController = TextEditingController();
 
-  // Μεταβλητές κατάστασης για τα υπόλοιπα πεδία
-  RecipeDifficulty? _selectedDifficulty = RecipeDifficulty.easy;
-  int _selectedRating = 0;
+  RecipeDifficulty? _selectedDifficulty; // Δεν αρχικοποιείται εδώ, αλλά στην initState
+  int _selectedRating = 0; // Αρχικοποιείται εδώ ή στην initState
   File? _selectedImageFile;
   final ImagePicker _picker = ImagePicker();
-  var uuid = const Uuid(); // Δημιουργία instance του Uuid
+  var uuid = const Uuid();
+
+  bool get _isEditMode => widget.existingRecipe != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_isEditMode) {
+      final recipe = widget.existingRecipe!;
+      _titleController.text = recipe.title;
+      _descriptionController.text = recipe.description;
+      _preparationTimeController.text = recipe.preparationTime.toString();
+      _selectedDifficulty = recipe.difficulty;
+      _selectedRating = recipe.rating;
+      if (recipe.imagePath.isNotEmpty) {
+        // Έλεγχος αν το αρχείο υπάρχει πριν προσπαθήσεις να το φορτώσεις
+        // Αυτό είναι σημαντικό αν η διαδρομή είναι από το gallery και μπορεί να έχει αλλάξει
+        // ή αν είναι μια σχετική διαδρομή που δεν είναι πλέον έγκυρη.
+        // Για την τρέχουσα υλοποίηση, υποθέτουμε ότι αν υπάρχει path, είναι έγκυρο.
+        // Μια πιο ανθεκτική λύση θα απαιτούσε αντιγραφή των εικόνων στον χώρο της εφαρμογής.
+        // final imageFile = File(recipe.imagePath);
+        // if (await imageFile.exists()) { // Αυτό θα έκανε την initState async, που δεν γίνεται.
+        //   _selectedImageFile = imageFile;
+        // } else {
+        //   print("Image file not found at path: ${recipe.imagePath} during edit init");
+        // }
+        // Απλοποιημένη προσέγγιση για τώρα:
+         _selectedImageFile = File(recipe.imagePath);
+      }
+    } else {
+      // Προεπιλεγμένη τιμή για add mode
+      _selectedDifficulty = RecipeDifficulty.easy;
+      _selectedRating = 0;
+    }
+  }
 
   @override
   void dispose() {
@@ -46,13 +80,10 @@ class _AddRecipeScreenState extends State<AddRecipeScreen> {
         imageQuality: 80,
         maxWidth: 1000,
       );
-
       if (pickedFile != null) {
         setState(() {
           _selectedImageFile = File(pickedFile.path);
         });
-      } else {
-        print('Δεν επιλέχθηκε εικόνα.');
       }
     } catch (e) {
       print('Σφάλμα κατά την επιλογή εικόνας: $e');
@@ -87,7 +118,6 @@ class _AddRecipeScreenState extends State<AddRecipeScreen> {
 
   void _saveRecipe() {
     if (_formKey.currentState!.validate()) {
-      // Έλεγχος αν έχει επιλεγεί δυσκολία (ο validator θα πρέπει να το έχει κάνει ήδη)
       if (_selectedDifficulty == null) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Παρακαλώ επιλέξτε μια δυσκολία!')),
@@ -95,37 +125,47 @@ class _AddRecipeScreenState extends State<AddRecipeScreen> {
         return;
       }
 
-      // Χειρισμός διαδρομής εικόνας
-      // Για την εργασία, η εικόνα μπορεί να είναι υποχρεωτική.
-      // Μπορείτε να προσθέσετε έναν validator ή έναν έλεγχο εδώ.
-      if (_selectedImageFile == null) {
-         ScaffoldMessenger.of(context).showSnackBar(
-           const SnackBar(content: Text('Παρακαλώ επιλέξτε μια εικόνα!')),
-         );
-         return; // Σταματάμε αν η εικόνα είναι υποχρεωτική και δεν έχει επιλεγεί
+      String imagePathForRecipe;
+      if (_selectedImageFile != null) {
+        imagePathForRecipe = _selectedImageFile!.path;
+      } else if (_isEditMode && widget.existingRecipe!.imagePath.isNotEmpty) {
+        imagePathForRecipe = widget.existingRecipe!.imagePath;
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Παρακαλώ επιλέξτε μια εικόνα!')),
+        );
+        return;
       }
-      final String imagePathForRecipe = _selectedImageFile!.path;
 
-
-      final newRecipe = Recipe(
-        id: uuid.v4(), // Δημιουργία νέου, μοναδικού ID
+      final recipeData = Recipe(
+        id: _isEditMode ? widget.existingRecipe!.id : uuid.v4(),
         title: _titleController.text,
         description: _descriptionController.text,
         preparationTime: int.tryParse(_preparationTimeController.text) ?? 0,
         difficulty: _selectedDifficulty!,
-        imagePath: imagePathForRecipe, // Η διαδρομή της επιλεγμένης εικόνας
+        imagePath: imagePathForRecipe,
         rating: _selectedRating,
       );
 
-      // Χρήση του Provider για πρόσβαση στην RecipeService και προσθήκη της συνταγής
-      Provider.of<RecipeService>(context, listen: false).addRecipe(newRecipe);
+      final recipeService = Provider.of<RecipeService>(context, listen: false);
+      String successMessage;
+
+      if (_isEditMode) {
+        recipeService.updateRecipe(recipeData);
+        successMessage = 'Η συνταγή "${recipeData.title}" ενημερώθηκε!';
+        print('Recipe ${recipeData.id} updated via Provider!');
+      } else {
+        recipeService.addRecipe(recipeData);
+        successMessage = 'Η συνταγή "${recipeData.title}" αποθηκεύτηκε!';
+        print('Recipe ${recipeData.id} added via Provider!');
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Η συνταγή "${newRecipe.title}" αποθηκεύτηκε!')),
+        SnackBar(content: Text(successMessage)),
       );
 
       if (Navigator.canPop(context)) {
-        Navigator.pop(context); // Επιστροφή στην HomeScreen
+        Navigator.pop(context); // Επιστροφή στην προηγούμενη οθόνη
       }
     }
   }
@@ -134,7 +174,7 @@ class _AddRecipeScreenState extends State<AddRecipeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Προσθήκη Νέας Συνταγής'),
+        title: Text(_isEditMode ? 'Επεξεργασία Συνταγής' : 'Προσθήκη Νέας Συνταγής'),
         actions: [
           IconButton(
             icon: const Icon(Icons.save),
@@ -280,7 +320,10 @@ class _AddRecipeScreenState extends State<AddRecipeScreen> {
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                 ),
-                child: const Text('ΑΠΟΘΗΚΕΥΣΗ ΣΥΝΤΑΓΗΣ', style: TextStyle(fontSize: 16)),
+                child: Text(
+                  _isEditMode ? 'ΕΝΗΜΕΡΩΣΗ ΣΥΝΤΑΓΗΣ' : 'ΑΠΟΘΗΚΕΥΣΗ ΣΥΝΤΑΓΗΣ',
+                  style: const TextStyle(fontSize: 16)
+                ),
               ),
             ],
           ),
