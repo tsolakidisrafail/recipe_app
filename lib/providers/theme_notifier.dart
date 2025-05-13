@@ -21,11 +21,11 @@ class ThemeNotifier extends ChangeNotifier {
       // Για απλότητα, εδώ μπορούμε να πούμε ότι system = light αν δεν έχουμε context.
       // Ή, να μην έχουμε αυτή τη μεταβλητή και να το ελέγχουμε στο UI.
       // Εναλλακτικά, η MaterialApp το χειρίζεται αυτό αυτόματα.
-      return WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+      return WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+          Brightness.dark;
     }
     return _themeMode == ThemeMode.dark;
   }
-
 
   void setThemeMode(ThemeMode mode) {
     if (_themeMode != mode) {
@@ -42,7 +42,8 @@ class ThemeNotifier extends ChangeNotifier {
       setThemeMode(ThemeMode.dark);
     } else if (_themeMode == ThemeMode.dark) {
       setThemeMode(ThemeMode.system);
-    } else { // System
+    } else {
+      // System
       setThemeMode(ThemeMode.light);
     }
   }

@@ -13,13 +13,20 @@ class HomeScreen extends StatelessWidget {
 
   String _getSortCriteriaText(SortCriteria criteria) {
     switch (criteria) {
-      case SortCriteria.none: return 'Προεπιλογή (ID)';
-      case SortCriteria.byTimeAsc: return 'Χρόνος (Αύξουσα)';
-      case SortCriteria.byTimeDesc: return 'Χρόνος (Φθίνουσα)';
-      case SortCriteria.byDifficultyAsc: return 'Δυσκολία (Αύξουσα)';
-      case SortCriteria.byDifficultyDesc: return 'Δυσκολία (Φθίνουσα)';
-      case SortCriteria.byRatingAsc: return 'Βαθμολογία (Αύξουσα)';
-      case SortCriteria.byRatingDesc: return 'Βαθμολογία (Φθίνουσα)';
+      case SortCriteria.none:
+        return 'Προεπιλογή (ID)';
+      case SortCriteria.byTimeAsc:
+        return 'Χρόνος (Αύξουσα)';
+      case SortCriteria.byTimeDesc:
+        return 'Χρόνος (Φθίνουσα)';
+      case SortCriteria.byDifficultyAsc:
+        return 'Δυσκολία (Αύξουσα)';
+      case SortCriteria.byDifficultyDesc:
+        return 'Δυσκολία (Φθίνουσα)';
+      case SortCriteria.byRatingAsc:
+        return 'Βαθμολογία (Αύξουσα)';
+      case SortCriteria.byRatingDesc:
+        return 'Βαθμολογία (Φθίνουσα)';
       // Δεν χρειάζεται default αφού καλύπτονται όλες οι τιμές του enum
     }
   }
@@ -38,15 +45,19 @@ class HomeScreen extends StatelessWidget {
             icon: const Icon(Icons.sort),
             tooltip: 'Ταξινόμηση Συνταγών',
             onSelected: (SortCriteria selectedValue) {
-              Provider.of<RecipeService>(context, listen: false).updateSortCriteria(selectedValue);
+              Provider.of<RecipeService>(
+                context,
+                listen: false,
+              ).updateSortCriteria(selectedValue);
             },
-            itemBuilder: (BuildContext context) =>
-                SortCriteria.values.map((SortCriteria criteria) {
-              return PopupMenuItem<SortCriteria>(
-                value: criteria,
-                child: Text(_getSortCriteriaText(criteria)),
-              );
-            }).toList(),
+            itemBuilder:
+                (BuildContext context) =>
+                    SortCriteria.values.map((SortCriteria criteria) {
+                      return PopupMenuItem<SortCriteria>(
+                        value: criteria,
+                        child: Text(_getSortCriteriaText(criteria)),
+                      );
+                    }).toList(),
           ),
           IconButton(
             icon: Consumer<ThemeNotifier>(
@@ -68,57 +79,71 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: recipes.isEmpty
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(20.0),
-                child: Text(
-                  'Δεν υπάρχουν συνταγές ακόμη.\nΠατήστε το "+" για να προσθέσετε την πρώτη σας συνταγή!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 18, color: Colors.grey),
-                ),
-              ),
-            )
-          : ListView.builder( // --- ΕΠΑΝΑΦΟΡΑ ΤΟΥ ΠΛΗΡΟΥΣ ListView.builder ---
-              itemCount: recipes.length, // Απαραίτητο
-              itemBuilder: (BuildContext context, int index) { // Απαραίτητο
-                final recipe = recipes[index];
-                return Dismissible(
-                  key: Key(recipe.id),
-                  direction: DismissDirection.endToStart,
-                  onDismissed: (direction) {
-                    Provider.of<RecipeService>(context, listen: false).deleteRecipe(recipe.id);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Η συνταγή "${recipe.title}" διαγράφηκε.'),
-                        backgroundColor: Colors.green,
-                      ),
-                    );
-                  },
-                  background: Container(
-                    color: Colors.redAccent,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    alignment: Alignment.centerRight,
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Text(
-                          'ΔΙΑΓΡΑΦΗ',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.delete_forever, color: Colors.white, size: 28),
-                      ],
-                    ),
+      body:
+          recipes.isEmpty
+              ? const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(20.0),
+                  child: Text(
+                    'Δεν υπάρχουν συνταγές ακόμη.\nΠατήστε το "+" για να προσθέσετε την πρώτη σας συνταγή!',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 18, color: Colors.grey),
                   ),
-                  child: RecipeCard(recipe: recipe), // Η RecipeCard χρησιμοποιείται εδώ
-                );
-              },
-            ), // --- ΤΕΛΟΣ ΤΟΥ ΠΛΗΡΟΥΣ ListView.builder ---
+                ),
+              )
+              : ListView.builder(
+                // --- ΕΠΑΝΑΦΟΡΑ ΤΟΥ ΠΛΗΡΟΥΣ ListView.builder ---
+                itemCount: recipes.length, // Απαραίτητο
+                itemBuilder: (BuildContext context, int index) {
+                  // Απαραίτητο
+                  final recipe = recipes[index];
+                  return Dismissible(
+                    key: Key(recipe.id),
+                    direction: DismissDirection.endToStart,
+                    onDismissed: (direction) {
+                      Provider.of<RecipeService>(
+                        context,
+                        listen: false,
+                      ).deleteRecipe(recipe.id);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Η συνταγή "${recipe.title}" διαγράφηκε.',
+                          ),
+                          backgroundColor: Colors.green,
+                        ),
+                      );
+                    },
+                    background: Container(
+                      color: Colors.redAccent,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      alignment: Alignment.centerRight,
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          Text(
+                            'ΔΙΑΓΡΑΦΗ',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(
+                            Icons.delete_forever,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ],
+                      ),
+                    ),
+                    child: RecipeCard(
+                      recipe: recipe,
+                    ), // Η RecipeCard χρησιμοποιείται εδώ
+                  );
+                },
+              ), // --- ΤΕΛΟΣ ΤΟΥ ΠΛΗΡΟΥΣ ListView.builder ---
       floatingActionButton: FloatingActionButton(
         onPressed: () {
           Navigator.push(

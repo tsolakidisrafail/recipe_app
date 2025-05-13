@@ -1,4 +1,5 @@
 // lib/main.dart
+// Αρχικοποιεί το Hive, καταχωρεί TypeAdapters και ανοίγει το box για τις συνταγές.
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
@@ -15,13 +16,14 @@ import 'providers/theme_notifier.dart'; // Import τον ThemeNotifier
 import 'screens/home_screen.dart';
 
 // --- ΟΡΙΣΜΟΣ ΘΕΜΑΤΩΝ ---
-// Μπορείς να τα μεταφέρεις και σε ξεχωριστό αρχείο π.χ. lib/theme/app_themes.dart
+// Χρησιμοποιούμε το ThemeData για να ορίσουμε τα θέματα της εφαρμογής
 
 final ThemeData lightTheme = ThemeData(
   useMaterial3: true, // Ενεργοποίηση Material 3 σχεδίασης
   brightness: Brightness.light,
   primaryColor: Colors.orange, // Πρωτεύον χρώμα
-  colorScheme: ColorScheme.light( // Προτιμώμενος τρόπος για Material 3
+  colorScheme: ColorScheme.light(
+    // Προτιμώμενος τρόπος για Material 3
     primary: Colors.orange,
     secondary: Colors.amber,
     surface: Colors.white,
@@ -53,7 +55,8 @@ final ThemeData lightTheme = ThemeData(
 final ThemeData darkTheme = ThemeData(
   useMaterial3: true,
   brightness: Brightness.dark,
-  primaryColor: Colors.orange.shade700, // Λίγο πιο σκούρο πορτοκαλί για dark mode
+  primaryColor:
+      Colors.orange.shade700, // Λίγο πιο σκούρο πορτοκαλί για dark mode
   colorScheme: ColorScheme.dark(
     primary: Colors.orange.shade700,
     secondary: Colors.amber.shade700,
@@ -85,13 +88,13 @@ final ThemeData darkTheme = ThemeData(
 );
 // --- ΤΕΛΟΣ ΟΡΙΣΜΟΥ ΘΕΜΑΤΩΝ ---
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Hive.initFlutter();
 
-  if (!Hive.isAdapterRegistered(RecipeAdapter().typeId)) { // Χρησιμοποιούμε το typeId από την instance
+  if (!Hive.isAdapterRegistered(RecipeAdapter().typeId)) {
+    // Χρησιμοποιούμε το typeId από την instance
     Hive.registerAdapter(RecipeAdapter());
   }
   if (!Hive.isAdapterRegistered(RecipeDifficultyAdapter().typeId)) {
@@ -101,10 +104,13 @@ Future<void> main() async {
   await Hive.openBox<Recipe>('recipesBox');
 
   runApp(
-    MultiProvider( // Χρήση MultiProvider για πολλαπλούς providers
+    MultiProvider(
+      // Χρήση MultiProvider για πολλαπλούς providers
       providers: [
         ChangeNotifierProvider(create: (_) => RecipeService()),
-        ChangeNotifierProvider(create: (_) => ThemeNotifier()), // Προσθήκη του ThemeNotifier
+        ChangeNotifierProvider(
+          create: (_) => ThemeNotifier(),
+        ), // Προσθήκη του ThemeNotifier
       ],
       child: const MyApp(),
     ),
@@ -125,7 +131,9 @@ class MyApp extends StatelessWidget {
       title: 'Εφαρμογή Συνταγών',
       theme: lightTheme, // Το світλό θέμα
       darkTheme: darkTheme, // Το σκούρο θέμα
-      themeMode: themeNotifier.currentThemeMode, // Η τρέχουσα κατάσταση από τον notifier
+      themeMode:
+          themeNotifier
+              .currentThemeMode, // Η τρέχουσα κατάσταση από τον notifier
       home: HomeScreen(),
       debugShowCheckedModeBanner: false,
     );

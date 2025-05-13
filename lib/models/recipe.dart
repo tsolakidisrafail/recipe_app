@@ -5,7 +5,8 @@ import 'recipe_difficulty.dart';
 part 'recipe.g.dart'; // Για τον generated adapter
 
 @HiveType(typeId: 0) // Μοναδικό typeId για αυτή την κλάση
-class Recipe extends HiveObject { // Κάνε extends HiveObject (προαιρετικό αλλά χρήσιμο για σχέσεις)
+class Recipe extends HiveObject {
+  // Κάνε extends HiveObject (προαιρετικό αλλά χρήσιμο για σχέσεις)
   @HiveField(0) // Μοναδικό index για κάθε πεδίο
   final String id;
 
